@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  nexus:
+    image: docker.io/sonatype/nexus3:latest
+    container_name: nexus
+    volumes:
+      - nexus-data:/nexus-data
+    ports:
+      - "8081:8081"
+    networks:
+      - external-net
+      - internal-net
+    restart: unless-stopped
+
+  provisioner:
+    build:
+      context: ./provision
+    container_name: nexus-provisioner
+    volumes:
+      - nexus-data:/nexus-data:ro
+    networks:
+      - internal-net
+    depends_on:
+      - nexus
+
+  fedora:
+    build:
+      context: ./fedora
+    container_name: fedora-client
+    networks:
+      - internal-net
+    depends_on:
+      - nexus
+    entrypoint: ["/bin/bash", "/home/nixuser/setup.sh"]
+    tty: true
+
+volumes:
+  nexus-data:
+
+networks:
+  external-net:
+    driver: bridge
+  internal-net:
+    driver: bridge
+    internal: true
